@@ -1,8 +1,14 @@
 from fastapi import FastAPI, HTTPException
 from database import init_db, create_ticket, get_all_tickets, get_ticket_by_id, update_ticket_status, delete_ticket_by_id
 from models import TicketCreate, TicketStatusUpdate
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 # Lista dozwolonych przejść statusów
 ALLOWED_TRANSITIONS = {
@@ -10,10 +16,6 @@ ALLOWED_TRANSITIONS = {
     "w trakcie": ["zamkniete"],
     "zamkniete": []  # nie można zmienić
 }
-
-@app.on_event("startup")
-def startup():
-    init_db()
 
 @app.get("/")    
 async def root():
